@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sorter CAD Model</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: drafting table — model viewport on the left, parts register on the right; stacks on phones */
+:root{
+  --bg:#EEF1EC; --panel:#F8FAF7; --stage:#E4E9E3; --fg:#1B2420; --muted:#56635D; --line:#CBD4CD; --accent:#1F7A5C; --accent-ink:#ffffff; --sel:#E8F2EC;
+  --f-display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --f-body:"Atkinson Hyperlegible",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111714; --panel:#18201C; --stage:#0E1411; --fg:#E4EBE7; --muted:#98A69F; --line:#2B3631; --accent:#4FC598; --accent-ink:#06261A; --sel:#1E2E26; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111714; --panel:#18201C; --stage:#0E1411; --fg:#E4EBE7; --muted:#98A69F; --line:#2B3631; --accent:#4FC598; --accent-ink:#06261A; --sel:#1E2E26; color-scheme:dark}
+html,body{height:100%}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-bottom:10px}
+h1{font-family:var(--f-display);font-weight:700;font-size:1.35rem;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--muted);font-size:.88rem}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:12px;align-items:start}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:var(--stage);border:1px solid var(--line);border-radius:12px;overflow:hidden;height:min(74vh,660px);min-height:380px}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.toolbar{position:absolute;left:10px;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.toolbar>*{pointer-events:auto}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:6px 10px;background:transparent}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.chip{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:.84rem}
+.chip input[type=range]{width:90px}
+.hint{position:absolute;left:12px;bottom:10px;font-size:.76rem;color:var(--muted);pointer-events:none;background:var(--stage);padding:2px 6px;border-radius:4px}
+.scale{position:absolute;right:12px;bottom:10px;font-family:var(--f-mono);font-size:.72rem;color:var(--muted);pointer-events:none;background:var(--stage);padding:2px 6px;border-radius:4px}
+.tag{position:absolute;transform:translate(-50%,-120%);font-family:var(--f-mono);font-size:11px;padding:3px 7px;border-radius:5px;background:var(--accent);color:var(--accent-ink);white-space:nowrap;pointer-events:none}
+button{font:inherit;cursor:pointer;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+aside{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.card h2{font-family:var(--f-display);font-weight:500;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 8px}
+#info h3{font-family:var(--f-display);font-size:1.05rem;margin:0 0 4px}
+#info p{margin:0 0 8px;color:var(--muted);font-size:.86rem}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:.85rem}
+dt{color:var(--muted)}
+dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right;min-width:0;overflow-wrap:anywhere}
+.parts{max-height:min(46vh,420px);overflow:auto;margin:0 -6px;padding:0 6px}
+.grp{font-family:var(--f-display);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:10px 0 4px}
+.grp:first-child{margin-top:0}
+.part{display:flex;width:100%;text-align:left;justify-content:space-between;gap:8px;border:0;background:transparent;padding:5px 6px;border-radius:6px;font-size:.86rem}
+.part:hover{background:var(--sel)}
+.part.on{background:var(--sel);box-shadow:inset 3px 0 0 var(--accent);border-radius:0 6px 6px 0}
+.part span:last-child{color:var(--muted);font-family:var(--f-mono);font-size:.72rem;white-space:nowrap}
+.legend{font-size:.8rem;color:var(--muted);margin:8px 0 0}
+</style>
+</head>
+<body>
+
+
+<header>
+  <h1>Sorter CAD Model</h1>
+  <p>To scale, in cm. Origin: x = 0 at the idler roller axis, y = 0 on top of the base board, z = 0 at the base's rear edge.</p>
+</header>
+
+<div class="wrap">
+  <div class="stage" id="stage">
+    <canvas id="c" aria-label="To-scale 3D model of the conveyor recycling sorter"></canvas>
+    <div id="tag" class="tag" hidden></div>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="View">
+        <button id="v-3d" class="on" data-view="3d">3D</button><button id="v-top" data-view="top">Top</button><button id="v-front" data-view="front">Front</button><button id="v-side" data-view="side">Side</button>
+      </div>
+      <label class="chip"><input type="checkbox" id="open"> Moving parts open</label>
+      <label class="chip">Explode <input type="range" id="explode" min="0" max="1" step="0.01" value="0"></label>
+      <label class="chip"><input type="checkbox" id="isolate" checked> Isolate selection</label>
+    </div>
+    <div class="hint" id="hint">Click a part · drag to orbit · scroll to zoom</div>
+    <div class="scale">grid = 10 cm</div>
+  </div>
+
+  <aside>
+    <div class="card" id="info" aria-live="polite">
+      <h2>Selected part</h2>
+      <h3 id="i-name">Nothing selected</h3>
+      <p id="i-desc">Click a part in the model or in the list below. The size and position are measured from the model itself.</p>
+      <dl>
+        <dt>Size (W × H × D)</dt><dd id="i-size">–</dd>
+        <dt>x (along belt)</dt><dd id="i-x">–</dd>
+        <dt>y (height)</dt><dd id="i-y">–</dd>
+        <dt>z (rear → front)</dt><dd id="i-z">–</dd>
+        <dt>Material</dt><dd id="i-mat">–</dd>
+        <dt>Build guide</dt><dd id="i-sec">–</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h2>Parts</h2>
+      <div class="parts" id="parts"></div>
+      <p class="legend">Sizes are the part's bounding box. With "Moving parts open" on, the gates and flip plate are measured in their open position.</p>
+    </div>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const stage=document.getElementById('stage'),canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+const scene=new THREE.Scene();
+const TARGET=new THREE.Vector3(55,22,30);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a9690,0.8));
+const sun=new THREE.DirectionalLight(0xffffff,0.65);sun.position.set(60,140,120);scene.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,0.25);fill.position.set(-80,60,-60);scene.add(fill);
+
+let grid=null;
+function applyTheme(){
+  const cs=getComputedStyle(document.documentElement);
+  scene.background=new THREE.Color(cs.getPropertyValue('--stage').trim()||'#E4E9E3');
+  const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
+  if(grid)scene.remove(grid);
+  grid=new THREE.GridHelper(160,16,dark?0x3a4842:0xb4bfb8,dark?0x26302b:0xcfd8d2);
+  grid.position.set(55,-1.85,30);scene.add(grid);
+}
+applyTheme();
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);}catch(e){}
+new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- part registry ---------- */
+const PARTS=[], byId={}, pickables=[];
+const GROUPS=["Frame","Conveyor","Chamber","Gates","Sensors","Bins","Electronics"];
+const EXPLODE={Frame:[0,0,0],Conveyor:[0,6,0],Chamber:[0,24,0],Gates:[0,14,0],Sensors:[0,9,0],Bins:[0,0,26],Electronics:[0,0,-16]};
+function part(id,name,grp,mat,sec,desc,explode){
+  const root=new THREE.Group();scene.add(root);
+  const p={id,name,grp,mat,sec,desc,root,meshes:[],ex:explode||EXPLODE[grp]};
+  PARTS.push(p);byId[id]=p;return p;
+}
+function MAT(c,o={}){return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.65,metalness:.05},o));}
+function reg(p,m){m.userData.part=p.id;p.meshes.push(m);pickables.push(m);
+  const mt=m.material;mt.userData={op:mt.opacity,tr:mt.transparent,em:mt.emissive?mt.emissive.getHex():0};return m;}
+/* box from absolute (or parent-local) ranges */
+function bx(p,par,x1,x2,y1,y2,z1,z2,c,o){const m=new THREE.Mesh(new THREE.BoxGeometry(x2-x1,y2-y1,z2-z1),MAT(c,o));
+  m.position.set((x1+x2)/2,(y1+y2)/2,(z1+z2)/2);(par||p.root).add(m);return reg(p,m);}
+/* cylinder along z */
+function cz(p,par,x,y,z1,z2,r,c,o){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,z2-z1,28),MAT(c,o));
+  m.rotation.x=Math.PI/2;m.position.set(x,y,(z1+z2)/2);(par||p.root).add(m);return reg(p,m);}
+/* cylinder along y */
+function cy(p,par,x,z,y1,y2,r,c,o){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,y2-y1,24),MAT(c,o));
+  m.position.set(x,(y1+y2)/2,z);(par||p.root).add(m);return reg(p,m);}
+/* cylinder along x */
+function cx(p,par,y,z,x1,x2,r,c,o){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,x2-x1,20),MAT(c,o));
+  m.rotation.z=Math.PI/2;m.position.set((x1+x2)/2,y,z);(par||p.root).add(m);return reg(p,m);}
+
+const PLY=0xD8BA8C, PLY2=0xCDAE80, MDF=0xB89A70, STEEL=0x9AA2A8, DARK=0x2C3134, PVC=0xE8EAEC, SERVO=0x2F5FD0, SENS=0x1E8C79, PCB=0x1E6B3E, RUB=0x2E3235;
+const GLASS={transparent:true,opacity:.28,roughness:.1,depthWrite:false};
+
+/* ===== FRAME ===== */
+let p=part('base','Base board','Frame','18 mm plywood or MDF','Frame and base','Everything mounts on it. The bins sit on its front half.');
+bx(p,0,-10,120,-1.8,0,0,60,MDF);
+p=part('backPlate','Back side plate','Frame','12 mm plywood, 980 × 420 mm','Frame and base','Holds the drive bearing (x 90, y 27.8) and the idler tension slot (x 0). The 12 cm above the belt is the guide rail for the gate shelves, break-beam emitters and the chamber.');
+bx(p,0,-5,93,0,42,5,6.2,PLY);
+bx(p,0,-1.5,1.5,27.35,28.25,4.95,6.25,DARK);  // tension slot
+p=part('frontPlate','Front side plate','Frame','12 mm plywood, 980 × 290 mm','Frame and base','Top edge 1 cm below the belt; items leave the belt over it. Inside faces of the two plates are 21 cm apart.');
+bx(p,0,-5,93,0,29,27.2,28.4,PLY);
+bx(p,0,-1.5,1.5,27.35,28.25,27.15,28.45,DARK);
+p=part('cleats','Bed cleats (2)','Frame','15 × 15 mm wood strip, 800 mm','Frame and base','Screwed to the inside of the side plates; their tops are 29.3 cm above the base and carry the slider bed.');
+bx(p,0,5,85,27.8,29.3,6.2,7.7,PLY2);bx(p,0,5,85,27.8,29.3,25.7,27.2,PLY2);
+p=part('tension','Tension blocks + M6 bolts (2)','Frame','Wood block, M6 × 60 bolt','Conveyor belt → Fitting and tensioning','Turning the bolts pushes the idler axle along its slot to tension the belt.');
+bx(p,0,-4.5,-2,26.3,29.3,2.5,5,PLY2);bx(p,0,-4.5,-2,26.3,29.3,28.4,30.9,PLY2);
+cx(p,0,27.8,3.75,-5.2,-1.6,.3,STEEL,{metalness:.6});cx(p,0,27.8,29.65,-5.2,-1.6,.3,STEEL,{metalness:.6});
+p=part('chute','End chute + scraper','Frame','3 mm plywood 205 × 120 mm at 40°, rubber strip','Frame and base / Conveyor belt → Scraper','Catches anything leaving the end of the belt and guides it into the residual bin. The scraper strip on its top edge wipes sticky items off the belt.');
+{const g=new THREE.Group();g.position.set(92.5,25.2,16.7);g.rotation.z=-40*Math.PI/180;p.root.add(g);
+ bx(p,g,0,12,-0.3,0,-10.4,10.4,PLY);bx(p,g,-0.3,0.2,0,1.3,-7.5,7.5,RUB);}
+
+/* ===== CONVEYOR ===== */
+p=part('idler','Idler roller','Conveyor','Ø40 mm PVC pipe, 200 mm, end caps, crowned','Conveyor belt → Rollers','Spins freely on its fixed axle; the axle slides in the tension slots.');
+cz(p,0,0,27.8,6.7,26.7,2,PVC);cz(p,0,0,27.8,6.5,8.5,2.25,0xd0d4d8);cz(p,0,0,27.8,24.9,26.9,2.25,0xd0d4d8);
+p=part('drive','Drive roller','Conveyor','Ø40 mm PVC pipe, 200 mm, end caps, crowned','Conveyor belt → Rollers','Clamped to its axle with epoxied nuts; turns in two 608ZZ bearings.');
+cz(p,0,90,27.8,6.7,26.7,2,PVC);cz(p,0,90,27.8,6.5,8.5,2.25,0xd0d4d8);cz(p,0,90,27.8,24.9,26.9,2.25,0xd0d4d8);
+p=part('axles','Axles (2)','Conveyor','M8 threaded rod: 260 mm idler, 280 mm drive','Conveyor belt → Rollers','The drive axle passes through both bearings and into the motor coupler.');
+cz(p,0,0,27.8,3.7,29.7,.4,STEEL,{metalness:.7});cz(p,0,90,27.8,2.7,30.7,.4,STEEL,{metalness:.7});
+p=part('bearings','608ZZ bearings (2)','Conveyor','8 × 22 × 7 mm','Frame and base → Mark out the side plates','Pressed into 22 mm pockets on the inside faces of both plates at x 90.');
+cz(p,0,90,27.8,5.5,6.25,1.1,0x8a9196,{metalness:.7});cz(p,0,90,27.8,27.15,27.9,1.1,0x8a9196,{metalness:.7});
+p=part('bed','Slider bed','Conveyor','4 mm hardboard or HDPE, 800 × 205 mm','Conveyor belt → Slider bed','Rests on the cleats under the top run so the belt does not sag under items.');
+bx(p,0,5,85,29.3,29.7,6.4,27.0,0xEDE7DA);
+p=part('belt','Belt','Conveyor','1.5–2 mm rubber, 150 mm wide, ~1930 mm loop','Conveyor belt → The belt','Top surface at 30 cm. Moves toward +x (right).');
+{const bm=0x33383B;bx(p,0,0,90,29.8,30,9.2,24.2,bm);bx(p,0,0,90,25.6,25.8,9.2,24.2,bm);
+ for(const [x,ts] of [[0,Math.PI],[90,0]]){const m=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,15,24,1,true,ts,Math.PI),MAT(bm,{side:THREE.DoubleSide}));
+  m.rotation.x=Math.PI/2;m.position.set(x,27.8,16.7);p.root.add(m);reg(p,m);}}
+p=part('motor','Gear motor + mount','Conveyor','GA37RG 12 V 100 RPM, 6 × 8 mm flexible coupler, wood block','Conveyor belt → Drive motor','Outside the back plate on the drive axis. It overhangs the base\'s rear edge by about 5 cm; make the base 65 cm deep if you prefer it fully supported.');
+bx(p,0,87,93,24.8,26.3,1.5,5,PLY2);bx(p,0,87,93,29.3,30.8,1.5,5,PLY2);
+cz(p,0,90,27.8,2,4.6,1,0x9aa0a6,{metalness:.6});
+cz(p,0,90,27.8,-1,1.5,1.85,0xB8BEC2,{metalness:.6});cz(p,0,90,27.8,-5.5,-1,1.75,0x50585e,{metalness:.5});
+
+/* ===== CHAMBER ===== */
+p=part('chamber','Chamber walls','Chamber','6 mm plywood, 3 mm acrylic front','Inspection chamber → Box','Inside 15 × 15 cm, 20 cm tall, open top and bottom. Paint the inside matte white or light grey.');
+bx(p,0,-0.1,16.1,38.2,58.2,8.6,9.2,PLY);bx(p,0,-0.1,0.5,38.2,58.2,9.2,24.2,PLY);bx(p,0,15.5,16.1,38.2,58.2,9.2,24.2,PLY);
+bx(p,0,-0.1,16.1,38.2,58.2,24.2,24.8,0xBFE3F2,GLASS);
+p=part('chamberMount','Chamber mounts','Chamber','Wood: 2 spacer blocks 24 mm, 2 posts 120 mm, 30 × 30 mm bar','Inspection chamber → Box','Spacer blocks hold the back wall 2.4 cm off the back plate; the front bar rests on two posts standing on the front plate.');
+bx(p,0,1,4,38.6,41.6,6.2,8.6,PLY2);bx(p,0,12,15,38.6,41.6,6.2,8.6,PLY2);
+bx(p,0,1,4,29,41,27.2,28.4,PLY2);bx(p,0,12,15,29,41,27.2,28.4,PLY2);bx(p,0,0,16,41,44,24.8,27.8,PLY2);
+p=part('funnel','Funnel (optional)','Chamber','3 mm sheet, 250 mm wide at the top','Inspection chamber → Box','Makes it easier to drop items into the 15 cm opening.');
+{const m=new THREE.Mesh(new THREE.CylinderGeometry(17.68,11.46,6,4,1,true),MAT(0xBFE3F2,Object.assign({side:THREE.DoubleSide},GLASS)));
+ m.rotation.y=Math.PI/4;m.position.set(8,61.2,16.7);p.root.add(m);reg(p,m);}
+p=part('flip','Flip plate','Chamber','3 mm acrylic or 4 mm plywood, 145 × 145 mm, matte light grey','Inspection chamber → Flip plate','Pivots about its centre line (along z) and tips 70° forward to drop the item onto the belt 8 cm below.');
+const flipG=new THREE.Group();flipG.position.set(8,37.85,16.7);p.root.add(flipG);
+bx(p,flipG,-7.25,7.25,-0.15,0.15,-7.25,7.25,0xC9CDCF);
+p=part('inductive','Inductive metal sensor','Chamber','LJA18M-10N1, M18, NPN NO','Inspection chamber → Metal sensor','Screwed into an 18 mm hole in the centre of the flip plate, face flush with the top. It tips with the plate.');
+cy(p,flipG,0,0,-6.3,0.15,0.9,0x8a9196,{metalness:.6});cy(p,flipG,0,0,-0.9,-0.5,1.3,0x6a7176,{metalness:.6});
+p=part('carrier','Weighing carrier','Chamber','6 mm plywood U-frame, 3 mm steel pin','Inspection chamber → Weighing frame','Carries the flip plate, its servo and pin; rests only on the load cell. Keep 2–3 mm clearance to every wall.');
+bx(p,0,1.4,2.6,33.3,34.3,6.9,25.8,PLY2);
+bx(p,0,1.4,8.3,33.3,34.3,7.6,8.2,PLY2);bx(p,0,1.4,8.3,33.3,34.3,25.2,25.8,PLY2);
+bx(p,0,7.7,8.3,34.3,38.4,7.6,8.2,PLY2);bx(p,0,7.7,8.3,34.3,37.3,25.2,25.8,PLY2);
+cz(p,0,8,37.85,7.4,9.2,.15,STEEL,{metalness:.7});
+p=part('loadcell','Load cell 1 kg + mount block','Chamber','Aluminium bar cell, wood block','Inspection chamber → Weighing frame','Fixed end on a block on the back plate (x 8.5–11), free end under the carrier (x 2). Arrow pointing down; spacer washers at the screws.');
+bx(p,0,2,10,32,33.3,6.9,8.0,0xC0C6CA,{metalness:.5});bx(p,0,8.5,11,31.5,33.8,6.2,6.9,PLY2);
+p=part('flipServo','Flip plate servo','Chamber','MG90S','Inspection chamber → Weighing frame','On the carrier\'s front upright, shaft on the plate\'s pivot axis.');
+bx(p,0,7.4,9.7,36.8,38.0,25.8,28.6,SERVO);
+p=part('cam','ESP32-CAM','Chamber','AI-Thinker ESP32-CAM, OV2640','Inspection chamber → Camera and lighting','Inside the back wall, 2 cm below the top, tilted 30° down at the plate.');
+{const g=new THREE.Group();g.position.set(8,54,9.8);g.rotation.x=-30*Math.PI/180;p.root.add(g);
+ bx(p,g,-1.35,1.35,-2,2,-0.6,0.4,PCB);cz(p,g,0,0.8,0.4,1.0,.45,0x111111);}
+p=part('led','LED strip','Chamber','12 V white, 30–40 cm','Inspection chamber → Camera and lighting','Around the inside of the walls just below the top, facing down.');
+for(const [x1,x2,z1,z2] of [[0.5,15.5,9.2,9.5],[0.5,15.5,23.9,24.2],[0.5,0.8,9.2,24.2],[15.2,15.5,9.2,24.2]])bx(p,0,x1,x2,56.8,57.2,z1,z2,0xFFF4C8,{emissive:0x665c30});
+
+/* ===== GATES ===== */
+const gateParts=[];const PIV=[18,42,66];const GCOL=[0xE2B12C,0x2E6FD8,0x169883];
+PIV.forEach((px,i)=>{
+  const gp=part('gate'+(i+1),'Gate '+(i+1)+' (flap, shelf, servo)','Gates','3 mm plywood flap 220 × 40 mm, 6 mm shelf 80 × 60 mm, MG90S','Diverter gates','Pivot at x '+px+' on the belt\'s back edge (z 9.2). Closed: flap along the back edge, pointing downstream. Open: 45° across the belt.');
+  bx(gp,0,px-1.5,px+6.5,37.5,38.1,6.2,13.7,PLY);
+  bx(gp,0,px-0.6,px+1.65,34.5,37.5,8.6,9.8,SERVO);
+  const g=new THREE.Group();g.position.set(px,0,9.2);gp.root.add(g);
+  bx(gp,g,-0.75,0.75,30.3,34.3,-0.75,0.75,PLY2);
+  bx(gp,g,0,22,30.3,34.3,0,0.3,GCOL[i]);
+  bx(gp,g,-0.3,2.2,34.3,34.5,-0.3,0.3,0xffffff);
+  bx(gp,g,0,22,30.05,30.3,0,0.3,0x555555);
+  gateParts.push(g);
+});
+p=part('lips','Exit lips (3)','Gates','2 mm PVC or acrylic, 160 × 60 mm','Diverter gates → Exit lips','Bridge the gap between the belt edge and the bins, resting on the front plate\'s top edge. x 22–38, 46–62, 70–86.');
+PIV.forEach(px=>{const g=new THREE.Group();g.position.set(px+12,30,24.4);g.rotation.x=14*Math.PI/180;p.root.add(g);bx(p,g,-8,8,-0.2,0,0,6,0xDDE3E6,{transparent:true,opacity:.85});});
+
+/* ===== SENSORS ===== */
+const BEAMS=[16.5,40.5,64.5,91];
+p=part('beams','Break-beam pairs (4)','Sensors','IR emitter + receiver, 0–30 cm','Bins and sensor mounts → Break-beam sensors','Beam 1.5 cm above the belt, just upstream of each gate pivot (clear of the closed flaps) and at the end: x 16.5, 40.5, 64.5, 91. Emitters on the back plate, receivers on blocks on the front plate.');
+BEAMS.forEach(b=>{bx(p,0,b-0.5,b+0.5,31,32,6.2,7.2,DARK);bx(p,0,b-1,b+1,29,33,27.2,28.4,PLY2);bx(p,0,b-0.5,b+0.5,31,32,26.2,27.2,DARK);
+  cz(p,0,b,31.5,7.2,26.2,.09,0xff3b30,{transparent:true,opacity:.55,emissive:0x661010});});
+p=part('bridge','Fill-sensor bridge','Sensors','20 × 40 mm batten on two posts; separate post + arm for residual','Bins and sensor mounts → Ultrasonic fill sensors','Underside 33 cm above the base, over the front half of the side bins, so bins slide out underneath.');
+bx(p,0,-9,119,33,37,47,49,PLY2);bx(p,0,-9,-7,0,33,47,49,PLY2);bx(p,0,117,119,0,33,47,49,PLY2);
+bx(p,0,117,118.5,0,23,16,17.5,PLY2);bx(p,0,104,118.5,21.5,23,16,17.5,PLY2);
+p=part('us','Ultrasonic sensors (4)','Sensors','HC-SR04P (3.3 V version)','Bins and sensor mounts → Ultrasonic fill sensors','Pointing straight down: three under the bridge at x 31, 55, 79; one over the residual bin at x 106.');
+[[31,48],[55,48],[79,48]].forEach(([x,z])=>{bx(p,0,x-2.25,x+2.25,31,33,z-1,z+1,0x2468B8);cy(p,0,x-1.3,z,30.3,31,.75,0xC0C6CA);cy(p,0,x+1.3,z,30.3,31,.75,0xC0C6CA);});
+bx(p,0,103.75,108.25,19.5,21.5,15.75,17.75,0x2468B8);cy(p,0,104.7,16.75,18.8,19.5,.75,0xC0C6CA);cy(p,0,107.3,16.75,18.8,19.5,.75,0xC0C6CA);
+p=part('switches','Bin locators + switches','Sensors','15 × 15 mm strips, lever micro switches','Bins and sensor mounts → Bins / Bin presence switches','An L of strips at each bin\'s back corner puts the bin back in the same spot; the switch is pressed when the bin is home.');
+[21,45,69].forEach(x=>{bx(p,0,x-1.5,x,0,1.5,28.6,33,PLY2);bx(p,0,x-1.4,x,0,1.2,33.5,35.5,DARK);});
+bx(p,0,94.5,96,0,1.5,2,8,PLY2);bx(p,0,94.6,96,0,1.2,9,11,DARK);
+
+/* ===== BINS ===== */
+function bin(id,name,x1,x2,z1,z2,h,c,desc){const bp=part(id,name,'Bins','Plastic storage box',"Bins and sensor mounts → Bins",desc);
+  const t=.3,o={transparent:true,opacity:.92};
+  bx(bp,0,x1,x2,0,t,z1,z2,c,o);bx(bp,0,x1,x2,0,h,z1,z1+t,c,o);bx(bp,0,x1,x2,0,h,z2-t,z2,c,o);bx(bp,0,x1,x1+t,0,h,z1,z2,c,o);bx(bp,0,x2-t,x2,0,h,z1,z2,c,o);}
+bin('binY','Yellow bin (plastic, metal)',21,41,28.6,56.6,27,0xE2B12C,'Max 20 cm wide, 27 cm tall. Against the front plate.');
+bin('binB','Blue bin (paper, cardboard)',45,65,28.6,56.6,27,0x2E6FD8,'Max 20 cm wide, 27 cm tall.');
+bin('binS','SGR returns bin',69,89,28.6,56.6,27,0x169883,'Max 20 cm wide, 27 cm tall. 0.50 lei deposit per container.');
+bin('binR','Residual bin',96,116,2,32,15,0x6E7470,'A low box: its rim must stay under the end of the chute, so max 15 cm tall.');
+
+/* ===== ELECTRONICS ===== */
+p=part('panel','Electronics panel','Electronics','Plywood panel with ESP32-S2, PCA9685, TB6612, XL4015, HX711, optocoupler','Electronics → Building it','On the outside of the back plate, close to the motor wiring and the chamber.');
+bx(p,0,0,24,26,40,4.4,5,PLY2);
+bx(p,0,1,6.5,31,39,3.8,4.4,0xD8402C);   // ESP32-S2 (red Olimex board)
+bx(p,0,8,14,34,38,3.9,4.4,0x2a5ab0);  // PCA9685
+bx(p,0,8,11,28,31,3.9,4.4,0xC94040);  // TB6612
+bx(p,0,15,22,33,38,3.9,4.4,0x2F55A0); // XL4015
+bx(p,0,12,15,28,30.5,3.9,4.4,PCB);   // HX711
+bx(p,0,16,22,27,30,3.9,4.4,0x2E4F8E); // optocoupler
+
+/* ---------- moving parts ---------- */
+let openT=0,openTarget=0;
+document.getElementById('open').addEventListener('change',e=>{openTarget=e.target.checked?1:0;});
+function applyOpen(t){flipG.rotation.z=-70*Math.PI/180*t;gateParts.forEach(g=>g.rotation.y=-45*Math.PI/180*t);}
+
+/* ---------- explode ---------- */
+let ex=0;
+document.getElementById('explode').addEventListener('input',e=>{ex=+e.target.value;PARTS.forEach(p=>p.root.position.set(p.ex[0]*ex,p.ex[1]*ex,p.ex[2]*ex));refreshInfo();});
+
+/* ---------- cameras & views ---------- */
+const persp=new THREE.PerspectiveCamera(35,1,0.5,2000);
+const ortho=new THREE.OrthographicCamera(-80,80,40,-40,-1000,1000);
+let cam=persp,controls=null,view='3d';
+function makeControls(){
+  if(controls)controls.dispose();
+  if(!THREE.OrbitControls){cam.lookAt(TARGET);controls=null;return;}
+  controls=new THREE.OrbitControls(cam,canvas);controls.target.copy(TARGET);controls.enableDamping=true;
+  if(view!=='3d'){controls.enableRotate=false;controls.screenSpacePanning=true;}else{controls.minDistance=40;controls.maxDistance=600;}
+  controls.update();
+}
+function fitOrtho(){
+  const w=stage.clientWidth,h=stage.clientHeight,a=w/h;
+  const span={top:[150,75],front:[150,80],side:[80,80]}[view]||[150,80];
+  let hw=span[0]/2,hh=span[1]/2;if(hw/hh>a)hh=hw/a;else hw=hh*a;
+  ortho.left=-hw;ortho.right=hw;ortho.top=hh;ortho.bottom=-hh;ortho.updateProjectionMatrix();
+}
+function setView(v){
+  view=v;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
+  if(v==='3d'){cam=persp;persp.position.set(150,120,190);}
+  else{cam=ortho;ortho.zoom=1;ortho.up.set(0,1,0);
+    if(v==='top'){ortho.position.set(TARGET.x,400,30.0001);ortho.up.set(0,0,-1);TARGET.set(55,0,30);}
+    if(v==='front'){TARGET.set(55,30,30);ortho.position.set(55,30,500);}
+    if(v==='side'){TARGET.set(0,30,30);ortho.position.set(500,30,30);}
+    fitOrtho();}
+  if(v==='3d')TARGET.set(55,22,30);
+  cam.lookAt(TARGET);makeControls();
+  document.getElementById('hint').textContent=v==='3d'?'Click a part · drag to orbit · scroll to zoom':'Click a part · drag to pan · scroll to zoom';
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+
+/* ---------- selection ---------- */
+const f1=v=>(Math.round(v*10)/10).toFixed(1).replace(/\.0$/,'').replace('-','−');
+let sel=null;const isoEl=document.getElementById('isolate');
+const listEl=document.getElementById('parts');
+GROUPS.forEach(g=>{const h=document.createElement('div');h.className='grp';h.textContent=g;listEl.appendChild(h);
+  PARTS.filter(p=>p.grp===g).forEach(p=>{const b=document.createElement('button');b.className='part';b.id='p-'+p.id;
+    b.innerHTML='<span></span><span></span>';b.firstChild.textContent=p.name;b.lastChild.textContent=sizeStr(p,true);
+    b.addEventListener('click',()=>select(sel===p?null:p));listEl.appendChild(b);});});
+function bbox(p){const bb=new THREE.Box3();p.meshes.forEach(m=>bb.expandByObject(m));return bb;}
+function sizeStr(p,short){scene.updateMatrixWorld(true);const b=bbox(p),s=new THREE.Vector3();b.getSize(s);
+  return short?`${f1(s.x)}×${f1(s.y)}×${f1(s.z)}`:`${f1(s.x)} × ${f1(s.y)} × ${f1(s.z)} cm`;}
+function paint(){
+  PARTS.forEach(p=>p.meshes.forEach(m=>{const mt=m.material,u=mt.userData;
+    const on=sel&&p===sel, dim=sel&&isoEl.checked&&p!==sel;
+    if(mt.emissive)mt.emissive.setHex(on?0x2a6a50:u.em);
+    mt.transparent=dim?true:u.tr;mt.opacity=dim?Math.min(u.op,.12):u.op;mt.depthWrite=!dim&&!(u.tr&&u.op<.5);mt.needsUpdate=true;}));
+}
+function refreshInfo(){
+  const I=id=>document.getElementById(id);
+  if(!sel){I('i-name').textContent='Nothing selected';I('i-desc').textContent='Click a part in the model or in the list below. The size and position are measured from the model itself.';
+    ['i-size','i-x','i-y','i-z','i-mat','i-sec'].forEach(k=>I(k).textContent='–');return;}
+  scene.updateMatrixWorld(true);
+  const b=bbox(sel),o=new THREE.Vector3(sel.ex[0]*ex,sel.ex[1]*ex,sel.ex[2]*ex);b.min.sub(o);b.max.sub(o);
+  I('i-name').textContent=sel.name;I('i-desc').textContent=sel.desc;I('i-size').textContent=sizeStr(sel);
+  I('i-x').textContent=`${f1(b.min.x)} → ${f1(b.max.x)}`;I('i-y').textContent=`${f1(b.min.y)} → ${f1(b.max.y)}`;I('i-z').textContent=`${f1(b.min.z)} → ${f1(b.max.z)}`;
+  I('i-mat').textContent=sel.mat;I('i-sec').textContent=sel.sec;
+}
+function select(p){sel=p;document.querySelectorAll('.part').forEach(b=>b.classList.toggle('on',p&&b.id==='p-'+p.id));
+  if(p){const el=document.getElementById('p-'+p.id);if(el)el.scrollIntoView({block:'nearest'});}
+  paint();refreshInfo();}
+isoEl.addEventListener('change',paint);
+
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let down=null;
+canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
+canvas.addEventListener('pointerup',e=>{
+  if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+  const r=canvas.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(mouse,cam);
+  const hits=ray.intersectObjects(pickables,false).filter(h=>{const m=h.object.material;return !(sel&&isoEl.checked&&m.opacity<.2&&h.object.userData.part!==sel.id);});
+  select(hits.length?byId[hits[0].object.userData.part]:null);
+});
+
+/* ---------- loop ---------- */
+const tag=document.getElementById('tag'),tmp=new THREE.Vector3();
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);persp.aspect=w/h;persp.updateProjectionMatrix();if(view!=='3d')fitOrtho();}
+new ResizeObserver(resize).observe(stage);
+setView('3d');resize();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(openT!==openTarget){openT=reduce?openTarget:openT+Math.sign(openTarget-openT)*Math.min(Math.abs(openTarget-openT),dt*2);applyOpen(openT);if(sel)refreshInfo();}
+  if(controls)controls.update();
+  renderer.render(scene,cam);
+  if(sel){scene.updateMatrixWorld(true);const b=bbox(sel);b.getCenter(tmp);tmp.y=b.max.y;tmp.project(cam);
+    const vis=tmp.z<1&&Math.abs(tmp.x)<1&&Math.abs(tmp.y)<1;tag.hidden=!vis;
+    if(vis){tag.textContent=sel.name;tag.style.left=((tmp.x+1)/2*stage.clientWidth)+'px';tag.style.top=((1-tmp.y)/2*stage.clientHeight)+'px';}}
+  else tag.hidden=true;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>

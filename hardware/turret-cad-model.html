@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Turret Sorter CAD Model</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: drafting table — model viewport on the left, parts register on the right; stacks on phones */
+:root{
+  --bg:#EEF1EC; --panel:#F8FAF7; --stage:#E4E9E3; --fg:#1B2420; --muted:#56635D; --line:#CBD4CD; --accent:#1F7A5C; --accent-ink:#ffffff; --sel:#E8F2EC;
+  --f-display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --f-body:"Atkinson Hyperlegible",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111714; --panel:#18201C; --stage:#0E1411; --fg:#E4EBE7; --muted:#98A69F; --line:#2B3631; --accent:#4FC598; --accent-ink:#06261A; --sel:#1E2E26; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111714; --panel:#18201C; --stage:#0E1411; --fg:#E4EBE7; --muted:#98A69F; --line:#2B3631; --accent:#4FC598; --accent-ink:#06261A; --sel:#1E2E26; color-scheme:dark}
+html,body{height:100%}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-bottom:10px}
+h1{font-family:var(--f-display);font-weight:700;font-size:1.35rem;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--muted);font-size:.88rem}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:12px;align-items:start}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:var(--stage);border:1px solid var(--line);border-radius:12px;overflow:hidden;height:min(74vh,660px);min-height:380px}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.toolbar{position:absolute;left:10px;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.toolbar>*{pointer-events:auto}
+.seg{display:flex;align-items:stretch;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:6px 10px;background:transparent}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.seg .lbl{display:flex;align-items:center;padding:0 4px 0 9px;font-size:.84rem;color:var(--muted)}
+.seg button.bin{display:flex;align-items:center;gap:5px;padding:6px 8px;font-family:var(--f-mono);font-size:.8rem}
+.seg button.bin i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.chip{display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:.84rem}
+.chip input[type=range]{width:90px}
+.hint{position:absolute;left:12px;bottom:10px;font-size:.76rem;color:var(--muted);pointer-events:none;background:var(--stage);padding:2px 6px;border-radius:4px}
+.scale{position:absolute;right:12px;bottom:10px;font-family:var(--f-mono);font-size:.72rem;color:var(--muted);pointer-events:none;background:var(--stage);padding:2px 6px;border-radius:4px}
+.tag{position:absolute;transform:translate(-50%,-120%);font-family:var(--f-mono);font-size:11px;padding:3px 7px;border-radius:5px;background:var(--accent);color:var(--accent-ink);white-space:nowrap;pointer-events:none}
+button{font:inherit;cursor:pointer;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+aside{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.card h2{font-family:var(--f-display);font-weight:500;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 8px}
+#info h3{font-family:var(--f-display);font-size:1.05rem;margin:0 0 4px}
+#info p{margin:0 0 8px;color:var(--muted);font-size:.86rem}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:.85rem}
+dt{color:var(--muted)}
+dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right;min-width:0;overflow-wrap:anywhere}
+.parts{max-height:min(46vh,420px);overflow:auto;margin:0 -6px;padding:0 6px}
+.grp{font-family:var(--f-display);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:10px 0 4px}
+.grp:first-child{margin-top:0}
+.part{display:flex;width:100%;text-align:left;justify-content:space-between;gap:8px;border:0;background:transparent;padding:5px 6px;border-radius:6px;font-size:.86rem}
+.part:hover{background:var(--sel)}
+.part.on{background:var(--sel);box-shadow:inset 3px 0 0 var(--accent);border-radius:0 6px 6px 0}
+.part span:last-child{color:var(--muted);font-family:var(--f-mono);font-size:.72rem;white-space:nowrap}
+.legend{font-size:.8rem;color:var(--muted);margin:8px 0 0}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Turret Sorter CAD Model</h1>
+  <p>To scale, in cm. Origin: x = 0 on the base centre line, y = 0 on top of the base, z = 0 at the base's rear edge.</p>
+</header>
+
+<div class="wrap">
+  <div class="stage" id="stage">
+    <canvas id="c" aria-label="To-scale 3D model of the turret recycling sorter"></canvas>
+    <div id="tag" class="tag" hidden></div>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="View">
+        <button id="v-3d" class="on" data-view="3d">3D</button><button id="v-top" data-view="top">Top</button><button id="v-front" data-view="front">Front</button><button id="v-side" data-view="side">Side</button>
+      </div>
+      <div class="seg" role="group" aria-label="Chute target bin" id="binseg"><span class="lbl">Chute →</span></div>
+      <label class="chip"><input type="checkbox" id="open"> Trapdoor open</label>
+      <label class="chip">Explode <input type="range" id="explode" min="0" max="1" step="0.01" value="0"></label>
+      <label class="chip"><input type="checkbox" id="isolate" checked> Isolate selection</label>
+    </div>
+    <div class="hint" id="hint">Click a part · drag to orbit · scroll to zoom</div>
+    <div class="scale">grid = 10 cm</div>
+  </div>
+
+  <aside>
+    <div class="card" id="info" aria-live="polite">
+      <h2>Selected part</h2>
+      <h3 id="i-name">Nothing selected</h3>
+      <p id="i-desc">Click a part in the model or in the list below. The size and position are measured from the model itself.</p>
+      <dl>
+        <dt>Size (W × H × D)</dt><dd id="i-size">–</dd>
+        <dt>x (left → right)</dt><dd id="i-x">–</dd>
+        <dt>y (height)</dt><dd id="i-y">–</dd>
+        <dt>z (rear → front)</dt><dd id="i-z">–</dd>
+        <dt>Material</dt><dd id="i-mat">–</dd>
+        <dt>Build guide</dt><dd id="i-sec">–</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h2>Parts</h2>
+      <div class="parts" id="parts"></div>
+      <p class="legend">Sizes are the part's bounding box. The chute buttons swing the chute to a bin; "Trapdoor open" tips the flip plate forward. No two parts intersect in any of these positions.</p>
+    </div>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const stage=document.getElementById('stage'),canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+const scene=new THREE.Scene();
+const TARGET=new THREE.Vector3(0,30,26);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a9690,0.8));
+const sun=new THREE.DirectionalLight(0xffffff,0.65);sun.position.set(60,140,120);scene.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,0.25);fill.position.set(-80,60,-60);scene.add(fill);
+
+let grid=null;
+function applyTheme(){
+  const cs=getComputedStyle(document.documentElement);
+  scene.background=new THREE.Color(cs.getPropertyValue('--stage').trim()||'#E4E9E3');
+  const dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
+  if(grid)scene.remove(grid);
+  grid=new THREE.GridHelper(100,10,dark?0x3a4842:0xb4bfb8,dark?0x26302b:0xcfd8d2);
+  grid.position.set(0,-1.85,30);scene.add(grid);
+}
+applyTheme();
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);}catch(e){}
+new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/*GEOM-START*/
+/* ---------- part registry ---------- */
+const PARTS=[], byId={}, pickables=[];
+const GROUPS=["Frame","Chamber","Weighing","Turret","Sensors","Bins","Electronics"];
+const EXPLODE={Frame:[0,0,0],Chamber:[0,24,0],Weighing:[0,12,0],Turret:[0,0,0],Sensors:[0,10,0],Bins:[0,0,22],Electronics:[0,0,-15]};
+const D2R=Math.PI/180;
+function part(id,name,grp,mat,sec,desc,explode){
+  const root=new THREE.Group();scene.add(root);
+  const p={id,name,grp,mat,sec,desc,root,meshes:[],ex:explode||EXPLODE[grp]};
+  PARTS.push(p);byId[id]=p;return p;
+}
+function MAT(c,o={}){return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.65,metalness:.05},o));}
+function reg(p,m,shape){m.userData.part=p.id;m.userData.shape=shape;p.meshes.push(m);pickables.push(m);
+  const mt=m.material;mt.userData={op:mt.opacity,tr:mt.transparent,em:mt.emissive?mt.emissive.getHex():0};return m;}
+/* box from absolute (or parent-local) ranges */
+function bx(p,par,x1,x2,y1,y2,z1,z2,c,o){const m=new THREE.Mesh(new THREE.BoxGeometry(x2-x1,y2-y1,z2-z1),MAT(c,o));
+  m.position.set((x1+x2)/2,(y1+y2)/2,(z1+z2)/2);(par||p.root).add(m);return reg(p,m,{type:'box',hx:(x2-x1)/2,hy:(y2-y1)/2,hz:(z2-z1)/2});}
+/* cylinder along z */
+function cz(p,par,x,y,z1,z2,r,c,o){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,z2-z1,28),MAT(c,o));
+  m.rotation.x=Math.PI/2;m.position.set(x,y,(z1+z2)/2);(par||p.root).add(m);return reg(p,m,{type:'cyl',rt:r,rb:r,h:z2-z1});}
+/* cylinder along y */
+function cy(p,par,x,z,y1,y2,r,c,o){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,y2-y1,28),MAT(c,o));
+  m.position.set(x,(y1+y2)/2,z);(par||p.root).add(m);return reg(p,m,{type:'cyl',rt:r,rb:r,h:y2-y1});}
+/* cylinder along x */
+function cx(p,par,y,z,x1,x2,r,c,o){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,x2-x1,20),MAT(c,o));
+  m.rotation.z=Math.PI/2;m.position.set((x1+x2)/2,y,z);(par||p.root).add(m);return reg(p,m,{type:'cyl',rt:r,rb:r,h:x2-x1});}
+/* open cone (funnel) along y */
+function cone(p,par,x,z,y1,y2,rb,rt,c,o){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,y2-y1,40,1,true),MAT(c,Object.assign({side:THREE.DoubleSide},o)));
+  m.position.set(x,(y1+y2)/2,z);(par||p.root).add(m);return reg(p,m,{type:'cyl',rt,rb,h:y2-y1});}
+/* flat arc plate (annular sector) around a vertical axis at (cx,cz); angle 0 points to +z, +angle to +x */
+function arcPlate(p,cxx,czz,r1,r2,a1,a2,y1,y2,c,o){
+  const s=new THREE.Shape(),N=48,pt=(r,a)=>[r*Math.sin(a*D2R),-r*Math.cos(a*D2R)];
+  for(let i=0;i<=N;i++){const a=a1+(a2-a1)*i/N,[u,v]=pt(r2,a);i?s.lineTo(u,v):s.moveTo(u,v);}
+  for(let i=N;i>=0;i--){const a=a1+(a2-a1)*i/N,[u,v]=pt(r1,a);s.lineTo(u,v);}
+  const m=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:y2-y1,bevelEnabled:false}),MAT(c,o));
+  m.rotation.x=-Math.PI/2;m.position.set(cxx,y1,czz);p.root.add(m);
+  return reg(p,m,{type:'annulus',cx:cxx,cz:czz,r1,r2,a1,a2,y1,y2});}
+
+const PLY=0xD8BA8C, PLY2=0xCDAE80, MDF=0xB89A70, STEEL=0x9AA2A8, PVC=0xE3E6E8, SERVO=0x2F5FD0, PCB=0x1E6B3E;
+const GLASS={transparent:true,opacity:.28,roughness:.1,depthWrite:false};
+
+/* Key layout numbers (cm) */
+const AX_Z=14.2;            // turret / chamber centre line (z), x = 0
+const CH_Y=48.2;            // chamber walls bottom
+const BIN_R=24, BIN_H=18;   // bin ring radius (to bin centre) and bin height
+const BIN_ANGLES=[-54,-18,18,54];
+
+/* ===== FRAME ===== */
+let p=part('base','Base board','Frame','18 mm plywood or MDF, 60 × 60 cm','Standalone Build','The foundation. Sits on the desk.');
+bx(p,0,-30,30,-1.8,0,0,60,MDF);
+p=part('pillar','Vertical pillar','Frame','2x4 timber (89 × 38 mm), 68 cm tall','Standalone Build','Screwed to the back of the base. Carries the chamber, the weighing frame, the funnel and the chute servo.');
+bx(p,0,-4.5,4.5,0,68.2,2,6,PLY2);
+p=part('feet','Pillar foot brackets','Frame','2 × steel L-brackets, 45 × 47 mm','Standalone Build','One each side of the pillar, screwed into the pillar and the base.');
+bx(p,0,-9,-4.5,0,0.3,2,6,STEEL,{metalness:.5});bx(p,0,-4.8,-4.5,0.3,5,2,6,STEEL,{metalness:.5});
+bx(p,0,4.5,9,0,0.3,2,6,STEEL,{metalness:.5});bx(p,0,4.5,4.8,0.3,5,2,6,STEEL,{metalness:.5});
+
+/* ===== CHAMBER ===== */
+p=part('chamber','Chamber walls','Chamber','6 mm plywood, 3 mm acrylic front','Inspection chamber','Inside 14.8 × 15 cm, 20 cm tall, open top and bottom. Back wall screwed to the pillar front.');
+bx(p,0,-8,8,CH_Y,CH_Y+20,6,6.6,PLY);bx(p,0,-8,-7.4,CH_Y,CH_Y+20,6.6,21.6,PLY);bx(p,0,7.4,8,CH_Y,CH_Y+20,6.6,21.6,PLY);
+bx(p,0,-8,8,CH_Y,CH_Y+20,21.6,22.2,0xBFE3F2,GLASS);
+p=part('chamberMount','Chamber mounts','Chamber','2 × steel angle brackets, 80 mm','Inspection chamber','Join the sides of the pillar to the back of the chamber wall.');
+bx(p,0,-5,-4.5,54,62,3,6,STEEL,{metalness:.5});bx(p,0,-8,-5,54,62,5.6,6,STEEL,{metalness:.5});
+bx(p,0,4.5,5,54,62,3,6,STEEL,{metalness:.5});bx(p,0,5,8,54,62,5.6,6,STEEL,{metalness:.5});
+p=part('cam','ESP32-CAM','Chamber','AI-Thinker ESP32-CAM','Inspection chamber','Inside the back wall, tilted 30° down to look at the plate.');
+const camG=new THREE.Group();camG.position.set(0,63.3,8.3);camG.rotation.x=30*D2R;p.root.add(camG);
+bx(p,camG,-1.35,1.35,-2,2,-0.6,0.4,PCB);cz(p,camG,0,0.8,0.4,1.0,.45,0x111111);
+p=part('led','LED strip','Chamber','12 V white','Inspection chamber','Around the inside of the walls, near the top.');
+for(const [x1,x2,z1,z2] of [[-7.4,7.4,6.6,6.9],[-7.4,7.4,21.3,21.6],[-7.4,-7.1,6.9,21.3],[7.1,7.4,6.9,21.3]])bx(p,0,x1,x2,66.8,67.2,z1,z2,0xFFF4C8,{emissive:0x665c30});
+
+/* ===== WEIGHING (flip plate, carrier, load cell) ===== */
+p=part('flip','Flip plate','Weighing','3 mm acrylic or 4 mm plywood, 144 × 144 mm, with 2 pivot pins','Inspection chamber','Hangs just below the chamber walls (4 mm gap so it never touches them). Pivots on its centre line and tips forward to drop the item into the funnel.');
+const flipG=new THREE.Group();flipG.position.set(0,47.4,AX_Z);p.root.add(flipG);
+bx(p,flipG,-7.2,7.2,0.1,0.4,-7.2,7.2,0xC9CDCF);
+bx(p,flipG,-7.0,-5.8,-0.5,0.1,-0.6,0.6,PLY2);bx(p,flipG,5.8,7.0,-0.5,0.1,-0.6,0.6,PLY2);
+cx(p,flipG,0,0,-7.6,-7.0,.25,STEEL,{metalness:.6});cx(p,flipG,0,0,7.0,7.6,.25,STEEL,{metalness:.6});
+p=part('inductive','Inductive metal sensor','Weighing','LJA18M-10N1, M18','Inspection chamber','Fixed under the centre of the flip plate, face touching the plate; senses metal through it.');
+cy(p,flipG,0,0,-5.2,0.1,0.9,0x8a9196,{metalness:.6});cy(p,flipG,0,0,-0.6,-0.2,1.3,0x6a7176,{metalness:.6});
+
+p=part('carrier','Weighing carrier','Weighing','6 mm plywood rectangle frame','Inspection chamber','Holds the flip plate pins and the flip servo. Rests only on the load cell, so everything on it is weighed.');
+bx(p,0,-8.2,-7.6,44,47.95,6.8,22.2,PLY2);bx(p,0,7.6,8.2,44,47.95,6.8,22.2,PLY2);
+bx(p,0,-7.6,7.6,44,45,6.8,7.8,PLY2);bx(p,0,-7.6,7.6,44,45,21.2,22.2,PLY2);
+p=part('loadcell','Load cell 1 kg + mounts','Weighing','Aluminium bar cell, 80 × 12.7 × 12.7 mm','Inspection chamber','Fixed end on a block screwed to the pillar front; free end lifts the carrier\'s back bar on a spacer.');
+bx(p,0,-4.5,3.5,42.5,43.77,6.8,8.07,0xC0C6CA,{metalness:.5});
+bx(p,0,1,3.5,43.77,44,6.8,7.8,PLY2);bx(p,0,-4.5,-1.5,41,42.5,6,8.07,PLY2);
+p=part('flipServo','Flip plate servo','Weighing','MG90S','Inspection chamber','Outside the right carrier rail; its shaft drives the right pivot pin.');
+bx(p,0,8.2,10.5,46.79,48.01,13.1,15.4,SERVO);
+
+/* ===== TURRET ===== */
+p=part('funnel','Inlet funnel + bracket','Turret','3D printed or cut PVC cone, Ø140 → Ø50 mm','Turret Build','Fixed to the pillar. Catches the item off the flip plate and drops it on the chute\'s pivot point.');
+cone(p,0,0,AX_Z,35.5,40.5,2.5,7,PVC);bx(p,0,-1,1,39.5,40.5,6,7.2,PLY2);
+p=part('chuteServo','Chute servo + shelf','Turret','MG996R on a plywood shelf','Turret Build','Directly under the funnel outlet, shaft pointing up on the turret axis.');
+bx(p,0,-1,1,25.1,29.1,AX_Z-1,AX_Z+3.07,SERVO);bx(p,0,-1,1,27.6,27.9,AX_Z-2,AX_Z+4.07,SERVO);
+cy(p,0,0,AX_Z,29.1,29.4,1.2,0xEEEEEE);
+bx(p,0,-2.5,2.5,24.5,25.1,6,18.3,PLY2);bx(p,0,-0.6,0.6,20.5,24.5,6,7,PLY2);
+
+p=part('chute','Rotating chute','Turret','3D printed or PVC U-channel, 66 mm wide, 32° slope','Turret Build','Turns on the servo hub and slides the item out over the chosen bin.');
+const chuteG=new THREE.Group();chuteG.position.set(0,31.6,AX_Z);p.root.add(chuteG);
+const slopeG=new THREE.Group();slopeG.rotation.x=32*D2R;chuteG.add(slopeG);
+bx(p,slopeG,-3.3,3.3,-0.3,0,-3,22,PVC);
+bx(p,slopeG,-3.3,-3,0,2.5,-3,22,PVC);bx(p,slopeG,3,3.3,0,2.5,-3,22,PVC);bx(p,slopeG,-3,3,0,2.5,-3,-2.7,PVC);
+cy(p,chuteG,0,0,-2.2,-0.9,1.4,0xBFC4C8);
+
+/* ===== SENSORS ===== */
+p=part('halo','Sensor halo bracket','Sensors','6 mm plywood arc on 3 posts','Standalone Build','An arc over the outer half of the bins, outside the chute\'s swing. Stands on three posts screwed to the base.');
+arcPlate(p,0,AX_Z,26,30,-76,76,22.6,23.2,PLY2);
+for(const a of [-72,0,72]){const x=28*Math.sin(a*D2R),z=AX_Z+28*Math.cos(a*D2R);bx(p,0,x-0.9,x+0.9,0,22.6,z-0.9,z+0.9,PLY2);}
+p=part('us','Ultrasonic sensors (4)','Sensors','HC-SR04P','Standalone Build','Under the halo, one above each bin, pointing straight down (3 cm above the bin rim).');
+for(const a of BIN_ANGLES){const g=new THREE.Group();g.position.set(28*Math.sin(a*D2R),0,AX_Z+28*Math.cos(a*D2R));g.rotation.y=a*D2R;p.root.add(g);
+  bx(p,g,-2.25,2.25,22.4,22.6,-1,1,0x2468B8);cy(p,g,-1.3,0,21.2,22.4,.8,0xC0C6CA);cy(p,g,1.3,0,21.2,22.4,.8,0xC0C6CA);}
+
+/* ===== BINS ===== */
+function bin(id,name,a,c,desc){const bp=part(id,name,'Bins','Plastic storage box, 10 × 14 × 18 cm',"Turret Build",desc);
+  const g=new THREE.Group();g.position.set(BIN_R*Math.sin(a*D2R),0,AX_Z+BIN_R*Math.cos(a*D2R));g.rotation.y=a*D2R;bp.root.add(g);
+  const t=.3,o={transparent:true,opacity:.92},X=5,Z=7,h=BIN_H;
+  bx(bp,g,-X,X,0,t,-Z,Z,c,o);bx(bp,g,-X,X,t,h,-Z,-Z+t,c,o);bx(bp,g,-X,X,t,h,Z-t,Z,c,o);bx(bp,g,-X,-X+t,t,h,-Z+t,Z-t,c,o);bx(bp,g,X-t,X,t,h,-Z+t,Z-t,c,o);}
+bin('binY','Bin 1 · Yellow',BIN_ANGLES[0],0xE2B12C,'Plastic & Metal');
+bin('binB','Bin 2 · Blue',BIN_ANGLES[1],0x2E6FD8,'Paper & Card');
+bin('binS','Bin 3 · Green',BIN_ANGLES[2],0x169883,'Glass');
+bin('binR','Bin 4 · Grey',BIN_ANGLES[3],0x6E7470,'Residual');
+
+/* ===== ELECTRONICS ===== */
+p=part('panel','Electronics panel','Electronics','6 mm plywood on the pillar back','Turret Build','Holds ESP32-S2, XL4015, HX711 and the optocoupler, facing the rear.');
+bx(p,0,-10,10,24,46,1.4,2,PLY2);
+bx(p,0,-8,-2.5,38,44.5,0.6,1.4,0xD8402C);   // ESP32-S2
+bx(p,0,1.5,8.5,39,44.5,0.6,1.4,0x2F55A0);   // XL4015
+bx(p,0,-8,-5,29,31.5,0.6,1.4,PCB);          // HX711
+bx(p,0,-3,2,29,31,0.6,1.4,0x2E4F8E);        // optocoupler
+/*GEOM-END*/
+
+/* ---------- moving parts ---------- */
+let openT=0,openTarget=0,chuteA=BIN_ANGLES[0],chuteTarget=BIN_ANGLES[0];
+document.getElementById('open').addEventListener('change',e=>{openTarget=e.target.checked?1:0;});
+function applyOpen(t){flipG.rotation.x=70*D2R*t;}
+function applyChute(a){chuteG.rotation.y=a*D2R;}
+applyChute(chuteA);
+const binseg=document.getElementById('binseg');
+['binY','binB','binS','binR'].forEach((id,i)=>{const b=document.createElement('button');b.className='bin'+(i===0?' on':'');
+  b.setAttribute('aria-label','Chute to '+byId[id].name);
+  b.innerHTML='<i></i>'+(i+1);b.firstChild.style.background='#'+byId[id].meshes[0].material.color.getHexString();
+  b.addEventListener('click',()=>{chuteTarget=BIN_ANGLES[i];binseg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));});
+  binseg.appendChild(b);});
+
+/* ---------- explode ---------- */
+let ex=0;
+document.getElementById('explode').addEventListener('input',e=>{ex=+e.target.value;PARTS.forEach(p=>p.root.position.set(p.ex[0]*ex,p.ex[1]*ex,p.ex[2]*ex));refreshInfo();});
+
+/* ---------- cameras & views ---------- */
+const persp=new THREE.PerspectiveCamera(35,1,0.5,2000);
+const ortho=new THREE.OrthographicCamera(-80,80,40,-40,-1000,1000);
+let cam=persp,controls=null,view='3d';
+function makeControls(){
+  if(controls)controls.dispose();
+  if(!THREE.OrbitControls){cam.lookAt(TARGET);controls=null;return;}
+  controls=new THREE.OrbitControls(cam,canvas);controls.target.copy(TARGET);controls.enableDamping=true;
+  if(view!=='3d'){controls.enableRotate=false;controls.screenSpacePanning=true;}else{controls.minDistance=20;controls.maxDistance=400;}
+  controls.update();
+}
+function fitOrtho(){
+  const w=stage.clientWidth,h=stage.clientHeight,a=w/h;
+  const span={top:[72,72],front:[80,80],side:[80,80]}[view]||[80,80];
+  let hw=span[0]/2,hh=span[1]/2;if(hw/hh>a)hh=hw/a;else hw=hh*a;
+  ortho.left=-hw;ortho.right=hw;ortho.top=hh;ortho.bottom=-hh;ortho.updateProjectionMatrix();
+}
+function setView(v){
+  view=v;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
+  if(v==='3d'){cam=persp;persp.position.set(95,85,125);TARGET.set(0,30,26);}
+  else{cam=ortho;ortho.zoom=1;ortho.up.set(0,1,0);
+    if(v==='top'){TARGET.set(0,0,30);ortho.position.set(0,300,30.0001);ortho.up.set(0,0,-1);}
+    if(v==='front'){TARGET.set(0,33,30);ortho.position.set(0,33,300);}
+    if(v==='side'){TARGET.set(0,33,30);ortho.position.set(300,33,30);}
+    fitOrtho();}
+  cam.lookAt(TARGET);makeControls();
+  document.getElementById('hint').textContent=v==='3d'?'Click a part · drag to orbit · scroll to zoom':'Click a part · drag to pan · scroll to zoom';
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+
+/* ---------- selection ---------- */
+const f1=v=>(Math.round(v*10)/10).toFixed(1).replace(/\.0$/,'').replace('-','−');
+let sel=null;const isoEl=document.getElementById('isolate');
+const listEl=document.getElementById('parts');
+GROUPS.forEach(g=>{const h=document.createElement('div');h.className='grp';h.textContent=g;listEl.appendChild(h);
+  PARTS.filter(p=>p.grp===g).forEach(p=>{const b=document.createElement('button');b.className='part';b.id='p-'+p.id;
+    b.innerHTML='<span></span><span></span>';b.firstChild.textContent=p.name;b.lastChild.textContent=sizeStr(p,true);
+    b.addEventListener('click',()=>select(sel===p?null:p));listEl.appendChild(b);});});
+function bbox(p){const bb=new THREE.Box3();p.meshes.forEach(m=>bb.expandByObject(m));return bb;}
+function sizeStr(p,short){scene.updateMatrixWorld(true);const b=bbox(p),s=new THREE.Vector3();b.getSize(s);
+  return short?`${f1(s.x)}×${f1(s.y)}×${f1(s.z)}`:`${f1(s.x)} × ${f1(s.y)} × ${f1(s.z)} cm`;}
+function paint(){
+  PARTS.forEach(p=>p.meshes.forEach(m=>{const mt=m.material,u=mt.userData;
+    const on=sel&&p===sel, dim=sel&&isoEl.checked&&p!==sel;
+    if(mt.emissive)mt.emissive.setHex(on?0x2a6a50:u.em);
+    mt.transparent=dim?true:u.tr;mt.opacity=dim?Math.min(u.op,.12):u.op;mt.depthWrite=!dim&&!(u.tr&&u.op<.5);mt.needsUpdate=true;}));
+}
+function refreshInfo(){
+  const I=id=>document.getElementById(id);
+  if(!sel){I('i-name').textContent='Nothing selected';I('i-desc').textContent='Click a part in the model or in the list below. The size and position are measured from the model itself.';
+    ['i-size','i-x','i-y','i-z','i-mat','i-sec'].forEach(k=>I(k).textContent='–');return;}
+  scene.updateMatrixWorld(true);
+  const b=bbox(sel),o=new THREE.Vector3(sel.ex[0]*ex,sel.ex[1]*ex,sel.ex[2]*ex);b.min.sub(o);b.max.sub(o);
+  I('i-name').textContent=sel.name;I('i-desc').textContent=sel.desc;I('i-size').textContent=sizeStr(sel);
+  I('i-x').textContent=`${f1(b.min.x)} → ${f1(b.max.x)}`;I('i-y').textContent=`${f1(b.min.y)} → ${f1(b.max.y)}`;I('i-z').textContent=`${f1(b.min.z)} → ${f1(b.max.z)}`;
+  I('i-mat').textContent=sel.mat;I('i-sec').textContent=sel.sec;
+}
+function select(p){sel=p;document.querySelectorAll('.part').forEach(b=>b.classList.toggle('on',p&&b.id==='p-'+p.id));
+  if(p){const el=document.getElementById('p-'+p.id);if(el)el.scrollIntoView({block:'nearest'});}
+  paint();refreshInfo();}
+isoEl.addEventListener('change',paint);
+
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let down=null;
+canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
+canvas.addEventListener('pointerup',e=>{
+  if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+  const r=canvas.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(mouse,cam);
+  const hits=ray.intersectObjects(pickables,false).filter(h=>{const m=h.object.material;return !(sel&&isoEl.checked&&m.opacity<.2&&h.object.userData.part!==sel.id);});
+  select(hits.length?byId[hits[0].object.userData.part]:null);
+});
+
+/* ---------- loop ---------- */
+const tag=document.getElementById('tag'),tmp=new THREE.Vector3();
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);persp.aspect=w/h;persp.updateProjectionMatrix();if(view!=='3d')fitOrtho();}
+new ResizeObserver(resize).observe(stage);
+setView('3d');resize();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;let moved=false;
+  if(openT!==openTarget){openT=reduce?openTarget:openT+Math.sign(openTarget-openT)*Math.min(Math.abs(openTarget-openT),dt*2);applyOpen(openT);moved=true;}
+  if(chuteA!==chuteTarget){chuteA=reduce?chuteTarget:chuteA+Math.sign(chuteTarget-chuteA)*Math.min(Math.abs(chuteTarget-chuteA),dt*120);applyChute(chuteA);moved=true;}
+  if(moved&&sel)refreshInfo();
+  if(controls)controls.update();
+  renderer.render(scene,cam);
+  if(sel){scene.updateMatrixWorld(true);const b=bbox(sel);b.getCenter(tmp);tmp.y=b.max.y;tmp.project(cam);
+    const vis=tmp.z<1&&Math.abs(tmp.x)<1&&Math.abs(tmp.y)<1;tag.hidden=!vis;
+    if(vis){tag.textContent=sel.name;tag.style.left=((tmp.x+1)/2*stage.clientWidth)+'px';tag.style.top=((1-tmp.y)/2*stage.clientHeight)+'px';}}
+  else tag.hidden=true;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>
