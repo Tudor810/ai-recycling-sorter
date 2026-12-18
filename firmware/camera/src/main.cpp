@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include "esp_camera.h"
 #include <WiFi.h>
+#include <ESPmDNS.h>
 
 //
 // WARNING!!! PSRAM IC required for UXGA resolution and high JPEG quality
@@ -67,7 +68,7 @@ void setup() {
   config.pin_sccb_scl = SIOC_GPIO_NUM;
   config.pin_pwdn = PWDN_GPIO_NUM;
   config.pin_reset = RESET_GPIO_NUM;
-  config.xclk_freq_hz = 20000000;
+  config.xclk_freq_hz = 10000000;
   config.frame_size = FRAMESIZE_UXGA;
   //config.pixel_format = PIXFORMAT_JPEG; // for streaming
   config.pixel_format = PIXFORMAT_RGB565; // sensor has no hardware JPEG
@@ -90,7 +91,7 @@ void setup() {
     }
   } else {
     // Best option for face detection/recognition
-    config.frame_size = FRAMESIZE_240X240;
+    config.frame_size = FRAMESIZE_VGA;
 #if CONFIG_IDF_TARGET_ESP32S3
     config.fb_count = 2;
 #endif
@@ -135,6 +136,7 @@ void setup() {
   setupLedFlash(LED_GPIO_NUM);
 #endif
 
+  WiFi.persistent(false);
   WiFi.begin(ssid, password);
   WiFi.setSleep(false);
 
@@ -145,6 +147,13 @@ void setup() {
   Serial.println("");
   Serial.println("WiFi connected");
 
+  if (MDNS.begin("sorter-cam")) {
+    MDNS.addService("http", "tcp", 80);
+    Serial.println("mDNS started: http://sorter-cam.local");
+  } else {
+    Serial.println("mDNS failed to start");
+  }
+
   startCameraServer();
 
   Serial.print("Camera Ready! Use 'http://");
@@ -154,5 +163,11 @@ void setup() {
 
 void loop() {
   // Do nothing. Everything is done in another task by the web server
-  delay(10000);
+
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.printf("WiFi RSSI: %d dBm\n", WiFi.RSSI());
+  } else {
+    Serial.println("WiFi disconnected");
+  }
+  delay(5000);
 }
